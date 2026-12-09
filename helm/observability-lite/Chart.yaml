@@ -1,0 +1,5 @@
+apiVersion: v2
+name: observability-lite
+version: 0.1.0
+description: Minimal self-contained Prometheus, optional Grafana and OTLP-to-Tempo trace pipeline
+appVersion: "0.1.0"

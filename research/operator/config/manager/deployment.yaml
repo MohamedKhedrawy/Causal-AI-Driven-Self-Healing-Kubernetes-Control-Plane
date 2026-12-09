@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: causal-operator, namespace: causal-system, labels: {app: causal-operator}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: causal-operator}}
+  template:
+    metadata: {labels: {app: causal-operator}}
+    spec:
+      serviceAccountName: causal-operator
+      containers:
+      - name: operator
+        image: OPERATOR_IMAGE
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+        - {name: TARGET_NAMESPACE, value: demo}
+        - {name: BRAIN_URL, value: "http://causal-brain.causal-system:8000"}
+        - {name: DRY_RUN, value: "true"}
+        - {name: MIN_LOWER_BOUND, value: "0.5"}
+        - {name: COOLDOWN, value: "300s"}
+        ports: [{containerPort: 8080, name: metrics}, {containerPort: 8081, name: probes}]
+        livenessProbe: {httpGet: {path: /healthz, port: 8081}, initialDelaySeconds: 10}
+        readinessProbe: {httpGet: {path: /readyz, port: 8081}, initialDelaySeconds: 5}
+        resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {cpu: 200m, memory: 128Mi}}
+        securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}

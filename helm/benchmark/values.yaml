@@ -1,0 +1,27 @@
+image:
+  repository: ""
+  tag: v1
+  pullPolicy: Always
+tracing:
+  enabled: false
+  endpoint: http://otel-collector.observability.svc.cluster.local:4318/v1/traces
+resources:
+  requests:
+    cpu: 15m
+    memory: 30Mi
+  limits:
+    cpu: 150m
+    memory: 100Mi
+services:
+  - name: store
+    nextUrl: ""
+    delayMs: 0
+    faultMode: none
+  - name: backend
+    nextUrl: http://benchmark-store:8080/work
+    delayMs: 0
+    faultMode: none
+  - name: gateway
+    nextUrl: http://benchmark-backend:8080/work
+    delayMs: 0
+    faultMode: none

@@ -1,0 +1,65 @@
+- name: Read live kernel parameters
+  ansible.builtin.command: sysctl -n {{ item.key }}
+  loop: "{{ sysctl_baseline | dict2items }}"
+  register: live_sysctl
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Reset drifted kernel parameters
+  ansible.builtin.command: sysctl -w {{ item.item.key }}={{ item.item.value }}
+  loop: "{{ live_sysctl.results }}"
+  loop_control: {label: "{{ item.item.key }}"}
+  when: item.rc != 0 or item.stdout | trim != item.item.value
+  become: true
+
+- name: Persist the baseline
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-causal-baseline.conf
+    mode: "0644"
+    content: |
+      # managed by Ansible (drift_correction)
+      {% for k, v in sysctl_baseline.items() %}
+      {{ k }} = {{ v }}
+      {% endfor %}
+  become: true
+
+- name: Stop leftover stress processes
+  ansible.builtin.command: pkill -x {{ item }}
+  loop: "{{ leftover_processes }}"
+  register: pk
+  changed_when: pk.rc == 0
+  failed_when: pk.rc > 1
+  become: true
+
+- name: Find interfaces that still carry a netem qdisc
+  ansible.builtin.shell: |
+    for i in $(ls /sys/class/net | grep -E '{{ netem_interface_regex }}'); do
+      tc qdisc show dev "$i" 2>/dev/null | grep -q netem && echo "$i"
+    done
+    true
+  register: netem
+  changed_when: false
+  check_mode: false
+
+- name: Remove leftover netem qdiscs
+  ansible.builtin.command: tc qdisc del dev {{ item }} root
+  loop: "{{ netem.stdout_lines }}"
+  become: true
+
+- name: Delete chaos objects that outlived their experiment
+  ansible.builtin.command: >
+    kubectl delete stresschaos,networkchaos --all -n {{ chaos_namespace }} --ignore-not-found
+  environment: {KUBECONFIG: "{{ kubeconfig }}"}
+  register: chaos_del
+  changed_when: "'deleted' in chaos_del.stdout"
+  failed_when: false
+
+- name: Verify every node is Ready
+  ansible.builtin.command: >
+    kubectl get nodes -o jsonpath={range .items[*]}{.metadata.name}={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}
+  environment: {KUBECONFIG: "{{ kubeconfig }}"}
+  register: nodes
+  changed_when: false
+  failed_when: nodes.stdout_lines | select('search', '=(False|Unknown)$') | list | length > 0
+  check_mode: false

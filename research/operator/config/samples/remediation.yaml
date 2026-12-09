@@ -1,0 +1,4 @@
+apiVersion: causal.lab/v1alpha1
+kind: Remediation
+metadata: {name: manual-test, namespace: causal-system}
+spec: {target: productcatalogservice, action: restart_callers, dryRun: true, reason: manual test}

@@ -1,0 +1,51 @@
+{{- if not .Values.image.repository }}
+{{- fail "image.repository must be provided (LocalStack ECR URI)" }}
+{{- end }}
+{{- range .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: benchmark-{{ .name }}
+  labels: { app: benchmark-{{ .name }}, component: benchmark }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: benchmark-{{ .name }} }
+  template:
+    metadata:
+      labels: { app: benchmark-{{ .name }}, component: benchmark }
+    spec:
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: microservice
+          image: {{ printf "%s:%s" $.Values.image.repository $.Values.image.tag | quote }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: SERVICE_NAME, value: {{ .name | quote }} }
+            - { name: NEXT_URL, value: {{ .nextUrl | quote }} }
+            - { name: SIMULATED_DELAY_MS, value: {{ .delayMs | quote }} }
+            - { name: FAULT_MODE, value: {{ .faultMode | quote }} }
+            - name: OTEL_HTTP_ENDPOINT
+              value: {{ ternary $.Values.tracing.endpoint "" $.Values.tracing.enabled | quote }}
+          resources:
+{{ toYaml $.Values.resources | indent 12 }}
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: benchmark-{{ .name }}
+  labels: { app: benchmark-{{ .name }} }
+spec:
+  type: ClusterIP
+  selector: { app: benchmark-{{ .name }} }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+{{- end }}

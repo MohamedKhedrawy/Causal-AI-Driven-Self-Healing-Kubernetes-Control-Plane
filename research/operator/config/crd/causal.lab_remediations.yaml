@@ -1,0 +1,114 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.17.3
+  name: remediations.causal.lab
+spec:
+  group: causal.lab
+  names:
+    kind: Remediation
+    listKind: RemediationList
+    plural: remediations
+    singular: remediation
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.target
+      name: Target
+      type: string
+    - jsonPath: .spec.action
+      name: Action
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .spec.dryRun
+      name: DryRun
+      type: boolean
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: Remediation is the Schema for the remediations API.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: RemediationSpec is the declarative payload emitted by the
+              Causal Brain.
+            properties:
+              action:
+                description: Action is the intervention to execute.
+                enum:
+                - restart
+                - restart_callers
+                - scale_up
+                - quarantine
+                - isolate_network
+                type: string
+              decisionId:
+                description: DecisionID identifies the Brain decision (used for idempotency
+                  and audit).
+                type: string
+              dryRun:
+                description: DryRun records what would be done without touching the
+                  workload.
+                type: boolean
+              reason:
+                description: 'Reason is the Brain''s justification: fault kind and
+                  the counterfactual estimate P(recovery | do(action)).'
+                type: string
+              replicas:
+                description: Replicas is used by scale_up (default 2, the value used
+                  in the experiments).
+                format: int32
+                type: integer
+              target:
+                description: Target is the Deployment diagnosed as the root cause.
+                minLength: 1
+                type: string
+            required:
+            - action
+            - target
+            type: object
+          status:
+            description: RemediationStatus is the observed state.
+            properties:
+              affected:
+                description: Affected lists the Deployments the action touched (or
+                  would touch in dry-run).
+                items:
+                  type: string
+                type: array
+              finishedAt:
+                format: date-time
+                type: string
+              message:
+                type: string
+              phase:
+                type: string
+              startedAt:
+                format: date-time
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

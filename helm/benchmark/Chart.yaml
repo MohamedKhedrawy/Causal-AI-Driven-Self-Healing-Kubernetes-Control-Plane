@@ -1,0 +1,5 @@
+apiVersion: v2
+name: benchmark
+version: 0.1.0
+description: Three tiny instrumented test microservices for the research environment
+appVersion: "0.1.0"

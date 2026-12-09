@@ -1,0 +1,82 @@
+{{- if .Values.grafana.enabled }}
+apiVersion: v1
+kind: Secret
+metadata: { name: grafana-admin }
+type: Opaque
+stringData:
+  password: {{ .Values.grafana.adminPassword | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: grafana-datasources }
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+        editable: false
+      {{- if .Values.tracing.enabled }}
+      - name: Tempo
+        type: tempo
+        access: proxy
+        url: http://tempo:3200
+        editable: false
+      {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: grafana }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: grafana } }
+  template:
+    metadata: { labels: { app: grafana } }
+    spec:
+      securityContext: { fsGroup: 472 }
+      containers:
+        - name: grafana
+          image: {{ .Values.grafana.image | quote }}
+          ports: [{ name: http, containerPort: 3000 }]
+          env:
+            - { name: GF_SECURITY_ADMIN_USER, value: admin }
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: grafana-admin, key: password } }
+            - { name: GF_USERS_ALLOW_SIGN_UP, value: 'false' }
+          resources:
+{{ toYaml .Values.grafana.resources | indent 12 }}
+          volumeMounts:
+            - { name: datasources, mountPath: /etc/grafana/provisioning/datasources }
+            - { name: data, mountPath: /var/lib/grafana }
+            - { name: dashboard-provider, mountPath: /etc/grafana/provisioning/dashboards }
+            - { name: dashboards, mountPath: /var/lib/grafana/dashboards }
+      volumes:
+        - name: datasources
+          configMap: { name: grafana-datasources }
+        - name: dashboard-provider
+          configMap:
+            name: grafana-dashboard
+            items: [{key: provider.yaml, path: provider.yaml}]
+        - name: dashboards
+          configMap:
+            name: grafana-dashboard
+            items: [{key: causal-lab.json, path: causal-lab.json}]
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim: { claimName: grafana-data }
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata: { name: grafana }
+spec:
+  type: ClusterIP
+  selector: { app: grafana }
+  ports: [{ name: http, port: 3000, targetPort: 3000 }]
+{{- end }}

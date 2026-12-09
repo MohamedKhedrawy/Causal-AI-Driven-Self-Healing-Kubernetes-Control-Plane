@@ -1,0 +1,17 @@
+[Unit]
+Description=Localhost access to causal lab services
+
+[Service]
+Type=simple
+Environment="PATH=/usr/bin:/usr/local/bin:/bin"
+WorkingDirectory=/root/causal-localstack-iac
+ExecStartPre=/bin/bash /root/causal-localstack-iac/scripts/wait-ready.sh
+ExecStart=/usr/bin/python3 /root/causal-localstack-iac/scripts/access.py
+Restart=always
+RestartSec=5
+TimeoutStartSec=650
+TimeoutStopSec=20
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

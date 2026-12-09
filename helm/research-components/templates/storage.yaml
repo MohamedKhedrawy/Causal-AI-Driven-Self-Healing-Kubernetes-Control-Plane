@@ -1,0 +1,32 @@
+{{- if .Values.persistence.enabled }}
+{{- $node := required "persistence.nodeName is required" .Values.persistence.nodeName }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: causal-lab-brain
+  annotations: { helm.sh/resource-policy: keep }
+spec:
+  capacity: { storage: 32Mi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef: { namespace: {{ .Release.Namespace }}, name: causal-brain-data }
+  hostPath: { path: /var/lib/rancher/k3s/storage/causal-lab/brain, type: DirectoryOrCreate }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - { key: kubernetes.io/hostname, operator: In, values: [{{ $node | quote }}] }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: causal-brain-data
+  annotations: { helm.sh/resource-policy: keep }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  volumeName: causal-lab-brain
+  resources: { requests: { storage: 32Mi } }
+{{- end }}

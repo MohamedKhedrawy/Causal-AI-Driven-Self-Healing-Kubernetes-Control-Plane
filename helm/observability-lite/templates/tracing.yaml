@@ -1,0 +1,158 @@
+{{- if .Values.tracing.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: tempo-config }
+data:
+  tempo.yaml: |
+    auth_enabled: false
+    server:
+      http_listen_port: 3200
+    distributor:
+      receivers:
+        otlp:
+          protocols:
+            grpc:
+              endpoint: 0.0.0.0:4317
+            http:
+              endpoint: 0.0.0.0:4318
+    ingester:
+      trace_idle_period: 10s
+      max_block_duration: 1m
+      max_block_bytes: 1000000
+    compactor:
+      compaction:
+        block_retention: 1h
+    storage:
+      trace:
+        backend: local
+        local:
+          path: /var/tempo/traces
+        wal:
+          path: /var/tempo/wal
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: tempo }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: tempo } }
+  template:
+    metadata: { labels: { app: tempo } }
+    spec:
+      securityContext: { fsGroup: 10001 }
+      containers:
+        - name: tempo
+          image: {{ .Values.tracing.tempoImage | quote }}
+          args: [ '-config.file=/etc/tempo/tempo.yaml' ]
+          env:
+            - { name: GOMEMLIMIT, value: 280MiB }
+            - { name: GOGC, value: '50' }
+          ports:
+            - { name: http, containerPort: 3200 }
+            - { name: otlp-grpc, containerPort: 4317 }
+          resources:
+{{ toYaml .Values.tracing.tempoResources | indent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /etc/tempo }
+            - { name: data, mountPath: /var/tempo }
+      volumes:
+        - name: config
+          configMap: { name: tempo-config }
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim: { claimName: tempo-data }
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata: { name: tempo }
+spec:
+  selector: { app: tempo }
+  ports:
+    - { name: http, port: 3200, targetPort: 3200 }
+    - { name: otlp-grpc, port: 4317, targetPort: 4317 }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: otel-collector-config }
+data:
+  collector.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      batch: {}
+    connectors:
+      spanmetrics:
+        namespace: traces_spanmetrics
+        histogram:
+          unit: s
+          explicit:
+            buckets: [5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s]
+        metrics_flush_interval: 5s
+    exporters:
+      prometheus:
+        endpoint: 0.0.0.0:8889
+      otlphttp/brain:
+        endpoint: http://causal-brain.causal-system.svc.cluster.local:8000
+        encoding: json
+        sending_queue:
+          queue_size: 100
+        retry_on_failure:
+          max_elapsed_time: 30s
+      otlp/tempo:
+        endpoint: tempo:4317
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [otlp/tempo, otlphttp/brain, spanmetrics]
+        metrics:
+          receivers: [spanmetrics]
+          exporters: [prometheus]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: otel-collector }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: otel-collector } }
+  template:
+    metadata: { labels: { app: otel-collector } }
+    spec:
+      containers:
+        - name: otel
+          image: {{ .Values.tracing.collectorImage | quote }}
+          args: [ '--config=/etc/otel/collector.yaml' ]
+          ports:
+            - { name: grpc, containerPort: 4317 }
+            - { name: http, containerPort: 4318 }
+            - { name: metrics, containerPort: 8889 }
+          resources:
+{{ toYaml .Values.tracing.collectorResources | indent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /etc/otel }
+      volumes:
+        - name: config
+          configMap: { name: otel-collector-config }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: otel-collector }
+spec:
+  selector: { app: otel-collector }
+  ports:
+    - { name: grpc, port: 4317, targetPort: 4317 }
+    - { name: http, port: 4318, targetPort: 4318 }
+    - { name: metrics, port: 8889, targetPort: 8889 }
+{{- end }}

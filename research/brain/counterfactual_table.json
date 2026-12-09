@@ -1,0 +1,156 @@
+{
+ "generated": "2026-12-09 04:41:53",
+ "trials": 117,
+ "kinds": {
+  "resource": {
+   "b2_rule": {
+    "n": 10,
+    "k": 10,
+    "p": 1.0,
+    "lo": 0.722,
+    "hi": 1.0,
+    "median_s": 71.8
+   },
+   "none": {
+    "n": 10,
+    "k": 10,
+    "p": 1.0,
+    "lo": 0.722,
+    "hi": 1.0,
+    "median_s": 580.3
+   },
+   "quarantine": {
+    "n": 3,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.562,
+    "median_s": null
+   },
+   "restart": {
+    "n": 3,
+    "k": 3,
+    "p": 1.0,
+    "lo": 0.438,
+    "hi": 1.0,
+    "median_s": 68.8
+   },
+   "restart_callers": {
+    "n": 10,
+    "k": 10,
+    "p": 1.0,
+    "lo": 0.722,
+    "hi": 1.0,
+    "median_s": 90.1
+   },
+   "scale_up": {
+    "n": 3,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.562,
+    "median_s": null
+   }
+  },
+  "latency": {
+   "b2_rule": {
+    "n": 10,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.278,
+    "median_s": null
+   },
+   "none": {
+    "n": 10,
+    "k": 10,
+    "p": 1.0,
+    "lo": 0.722,
+    "hi": 1.0,
+    "median_s": 626.1
+   },
+   "quarantine": {
+    "n": 3,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.562,
+    "median_s": null
+   },
+   "restart": {
+    "n": 3,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.562,
+    "median_s": null
+   },
+   "restart_callers": {
+    "n": 10,
+    "k": 10,
+    "p": 1.0,
+    "lo": 0.722,
+    "hi": 1.0,
+    "median_s": 76.7
+   },
+   "scale_up": {
+    "n": 3,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.562,
+    "median_s": null
+   }
+  },
+  "errors": {
+   "b2_rule": {
+    "n": 10,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.278,
+    "median_s": null
+   },
+   "none": {
+    "n": 10,
+    "k": 10,
+    "p": 1.0,
+    "lo": 0.722,
+    "hi": 1.0,
+    "median_s": 620.2
+   },
+   "quarantine": {
+    "n": 3,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.562,
+    "median_s": null
+   },
+   "restart": {
+    "n": 3,
+    "k": 3,
+    "p": 1.0,
+    "lo": 0.438,
+    "hi": 1.0,
+    "median_s": 84.4
+   },
+   "restart_callers": {
+    "n": 10,
+    "k": 10,
+    "p": 1.0,
+    "lo": 0.722,
+    "hi": 1.0,
+    "median_s": 87.0
+   },
+   "scale_up": {
+    "n": 3,
+    "k": 0,
+    "p": 0.0,
+    "lo": 0.0,
+    "hi": 0.562,
+    "median_s": null
+   }
+  }
+ }
+}

@@ -1,0 +1,369 @@
+{{- if .Values.grafana.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: grafana-dashboard }
+data:
+  provider.yaml: |
+    apiVersion: 1
+    providers:
+      - name: Causal Lab
+        folder: Causal Lab
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+  causal-lab.json: |
+    {
+      "title": "Causal Lab \u2014 Online Boutique",
+      "uid": "causal-lab",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "5s",
+      "time": {
+        "from": "now-15m",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Online Boutique traced calls / sec",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "sum by (service_name) (rate(traces_spanmetrics_calls_total[2m]))",
+              "refId": "A",
+              "legendFormat": "{{ "{{service_name}}{{service}}{{pod}}{{result}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Service probe health",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "causal_probe_success",
+              "refId": "A",
+              "legendFormat": "{{ "{{service_name}}{{service}}{{pod}}{{result}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Benchmark request errors / sec",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 8,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "sum by (service) (rate(demo_requests_total{code!=\"200\"}[2m]))",
+              "refId": "A",
+              "legendFormat": "{{ "{{service_name}}{{service}}{{pod}}{{result}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Benchmark p99 latency",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 8,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.99, sum by (service,le) (rate(demo_request_duration_seconds_bucket[2m])))",
+              "refId": "A",
+              "legendFormat": "{{ "{{service_name}}{{service}}{{pod}}{{result}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Observed dependency edges",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 16,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "causal_trace_edges",
+              "refId": "A",
+              "legendFormat": "{{ "{{service_name}}{{service}}{{pod}}{{result}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Actor decisions",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 16,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "sum by (result) (causal_actor_decisions_total)",
+              "refId": "A",
+              "legendFormat": "{{ "{{service_name}}{{service}}{{pod}}{{result}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "title": "Container CPU cores",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 24,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "sum by (namespace,pod) (rate(container_cpu_usage_seconds_total{namespace=~\"demo|causal-system|observability\",container!=\"\"}[2m]))",
+              "refId": "A",
+              "legendFormat": "{{ "{{service_name}}{{service}}{{pod}}{{result}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "title": "Container memory bytes",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 24,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "sum by (namespace,pod) (container_memory_working_set_bytes{namespace=~\"demo|causal-system|observability\",container!=\"\"})",
+              "refId": "A",
+              "legendFormat": "{{ "{{service_name}}{{service}}{{pod}}{{result}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "title": "Diagnosed root cause (1 = root)",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 32,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "causal_diagnosis_root",
+              "refId": "A",
+              "legendFormat": "{{ "{{service}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "title": "Suspect scores",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 32,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "causal_diagnosis_suspect_score",
+              "refId": "A",
+              "legendFormat": "{{ "{{service}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "title": "PC-decided root (1 = root)",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 40,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "causal_pc_root",
+              "refId": "A",
+              "legendFormat": "{{ "{{service}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "title": "Anomaly flag, PC agrees with heuristic, observer up",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 40,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "causal_boutique_anomalous",
+              "refId": "A",
+              "legendFormat": "{{ "{{anomalous}}" }}"
+            },
+            {
+              "expr": "causal_pc_agrees_with_heuristic",
+              "refId": "B",
+              "legendFormat": "{{ "{{pc_agrees}}" }}"
+            },
+            {
+              "expr": "causal_observer_up",
+              "refId": "C",
+              "legendFormat": "{{ "{{observer_up}}" }}"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "title": "Time from first anomaly to diagnosis (s)",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 48,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "causal_diagnosis_ttd_seconds",
+              "refId": "A",
+              "legendFormat": "{{ "{{ttd}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 14,
+          "title": "Frontend client-call p99 per callee (s)",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 48,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.99, sum by (le, span_name) (rate(traces_spanmetrics_duration_seconds_bucket{service_name=\"frontend\",span_kind=\"SPAN_KIND_CLIENT\"}[1m])))",
+              "refId": "A",
+              "legendFormat": "{{ "{{span_name}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 15,
+          "title": "CPU throttling ratio per Boutique pod",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 56,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "sum by (pod) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"demo\",container!=\"\",container!=\"POD\"}[1m])) / sum by (pod) (rate(container_cpu_cfs_periods_total{namespace=\"demo\",container!=\"\",container!=\"POD\"}[1m]))",
+              "refId": "A",
+              "legendFormat": "{{ "{{pod}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 16,
+          "title": "Memory working set / limit per Boutique pod",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 56,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": "Prometheus",
+          "targets": [
+            {
+              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"demo\",container!=\"\",container!=\"POD\"}) / sum by (pod) (container_spec_memory_limit_bytes{namespace=\"demo\",container!=\"\",container!=\"POD\"} > 0)",
+              "refId": "A",
+              "legendFormat": "{{ "{{pod}}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          }
+        }
+      ],
+      "annotations": {
+        "list": []
+      }
+    }
+{{- end }}

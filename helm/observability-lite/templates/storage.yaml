@@ -1,0 +1,37 @@
+{{- if .Values.persistence.enabled }}
+{{- $node := required "persistence.nodeName is required" .Values.persistence.nodeName }}
+{{- $root := . }}
+{{- range $name, $enabled := dict "prometheus" .Values.prometheus.enabled "grafana" .Values.grafana.enabled "tempo" .Values.tracing.enabled }}
+{{- if $enabled }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: causal-lab-{{ $name }}
+  annotations: { helm.sh/resource-policy: keep }
+spec:
+  capacity: { storage: 512Mi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef: { namespace: {{ $root.Release.Namespace }}, name: {{ $name }}-data }
+  hostPath: { path: /var/lib/rancher/k3s/storage/causal-lab/{{ $name }}, type: DirectoryOrCreate }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - { key: kubernetes.io/hostname, operator: In, values: [{{ $node | quote }}] }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-data
+  annotations: { helm.sh/resource-policy: keep }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  volumeName: causal-lab-{{ $name }}
+  resources: { requests: { storage: 512Mi } }
+{{- end }}
+{{- end }}
+{{- end }}

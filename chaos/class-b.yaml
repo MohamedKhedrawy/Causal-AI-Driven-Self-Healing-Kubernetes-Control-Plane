@@ -1,0 +1,22 @@
+# Class B: Network Degradation (500ms latency + 20% packet loss -> retry storms)
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: class-b-catalog-network
+  namespace: chaos-testing
+spec:
+  action: netem
+  mode: one
+  selector:
+    namespaces: [demo]
+    labelSelectors:
+      app: productcatalogservice
+  delay:
+    latency: '500ms'
+    jitter: '0ms'
+    correlation: '0'
+  loss:
+    loss: '20'
+    correlation: '0'
+  direction: to
+  duration: '10m'

@@ -1,0 +1,29 @@
+prometheus:
+  enabled: true
+  image: prom/prometheus:v3.2.1
+  retention: 2h
+  scrapeInterval: 15s
+  resources:
+    requests: { cpu: 30m, memory: 90Mi }
+    limits: { cpu: 300m, memory: 280Mi }
+grafana:
+  enabled: false
+  image: grafana/grafana:11.5.2
+  adminPassword: "LOCAL_ONLY_CHANGE_ME"
+  resources:
+    requests: { cpu: 30m, memory: 100Mi }
+    limits: { cpu: 300m, memory: 260Mi }
+tracing:
+  enabled: false
+  collectorImage: otel/opentelemetry-collector-contrib:0.121.0
+  tempoImage: grafana/tempo:2.7.1
+  collectorResources:
+    requests: { cpu: 20m, memory: 55Mi }
+    limits: { cpu: 250m, memory: 155Mi }
+  tempoResources:
+    requests: { cpu: 40m, memory: 110Mi }
+    limits: { cpu: 400m, memory: 600Mi }
+
+persistence:
+  enabled: false
+  nodeName: ""

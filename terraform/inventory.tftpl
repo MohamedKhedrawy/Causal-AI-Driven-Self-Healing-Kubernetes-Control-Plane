@@ -1,0 +1,12 @@
+[k8s_control]
+localhost ansible_connection=local
+
+[k8s_workers]
+%{ for ip in workers ~}
+${ip} ansible_user=root
+%{ endfor ~}
+
+[jenkins]
+%{ for ip in jenkins ~}
+${ip} ansible_user=root
+%{ endfor ~}

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: research-components
+version: 0.1.0
+description: Optional deployment scaffolding for YOUR Python causal brain and Go operator images
+appVersion: "0.1.0"

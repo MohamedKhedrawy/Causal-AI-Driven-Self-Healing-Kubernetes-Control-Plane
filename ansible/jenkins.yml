@@ -1,0 +1,7 @@
+# Out-of-cluster infrastructure: Jenkins controller as a container on a host outside Kubernetes (PDF 3.2.3).
+- name: Jenkins outside the cluster
+  hosts: jenkins
+  become: false
+  gather_facts: false
+  roles:
+    - jenkins_controller

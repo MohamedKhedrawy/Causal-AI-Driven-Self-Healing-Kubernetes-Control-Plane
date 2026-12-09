@@ -1,0 +1,21 @@
+# Class C: Dependency Partition (network disconnect between cartservice and its cache)
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: class-c-cache-partition
+  namespace: chaos-testing
+spec:
+  action: partition
+  mode: all
+  selector:
+    namespaces: [demo]
+    labelSelectors:
+      app: cartservice
+  direction: both
+  target:
+    mode: all
+    selector:
+      namespaces: [demo]
+      labelSelectors:
+        app: redis-cart
+  duration: '10m'

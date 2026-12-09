@@ -1,0 +1,26 @@
+# --- configuration drift baseline (applied after every chaos experiment) ---
+kubeconfig: "{{ lookup('env', 'KUBECONFIG') | default('/root/.kube/config', true) }}"
+chaos_namespace: chaos-testing
+sysctl_baseline:
+  net.ipv4.ip_forward: "1"
+  net.bridge.bridge-nf-call-iptables: "1"
+  net.bridge.bridge-nf-call-ip6tables: "1"
+  vm.max_map_count: "262144"
+  vm.swappiness: "10"
+  fs.inotify.max_user_watches: "524288"
+  fs.inotify.max_user_instances: "512"
+leftover_processes: [stress-ng, stress]
+netem_interface_regex: '^(veth|eth|ens|cni|flannel)'
+
+# --- kubeadm worker bootstrap ---
+kubernetes_minor: v1.31
+cni_manifest: https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
+cni_namespace: kube-flannel
+pod_cidr: 10.244.0.0/16
+
+# --- Jenkins outside the cluster ---
+jenkins_image: jenkins/jenkins:lts-jdk17
+jenkins_name: jenkins
+jenkins_http_port: 8082
+jenkins_memory: 1g
+jenkins_plugins: [workflow-aggregator, git, pipeline-stage-view, credentials-binding]

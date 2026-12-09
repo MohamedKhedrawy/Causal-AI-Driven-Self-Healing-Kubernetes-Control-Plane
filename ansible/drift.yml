@@ -1,0 +1,9 @@
+# Configuration drift correction + hardening after chaos experiments (PDF 3.2.1).
+#   ansible-playbook drift.yml --check --diff    # report drift only
+#   ansible-playbook drift.yml                   # reset to the deterministic baseline
+- name: Reset host and cluster chaos residue to the baseline
+  hosts: lab
+  become: false
+  gather_facts: true
+  roles:
+    - drift_correction

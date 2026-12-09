@@ -1,0 +1,4 @@
+run_id,time,cls,action,expected_root,diagnosed_root,correct,heuristic_root,inject_to_diagnosis_s,inject_to_recovery_s,action_to_recovery_s,recovered,recovered_before_expiry,timed_out,notes
+A-none-1-1796564636,2026-12-06 15:43:56,A,none,redis-cart,redis-cart,1,redis-cart,50.8,212.4,161.6,1,0,,
+A-restart-1-1796565614,2026-12-06 16:00:14,A,restart,redis-cart,redis-cart,1,redis-cart,53.3,262.3,209.0,1,0,,
+A-scale_up-1-1796566247,2026-12-06 16:10:47,A,scale_up,redis-cart,redis-cart,1,redis-cart,50.5,217.4,166.9,1,0,,

@@ -1,0 +1,51 @@
+{{- if .Values.brain.enabled }}
+{{- if not .Values.brain.image }}{{ fail "brain.image is required to enable Causal Brain" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: causal-brain }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: causal-brain } }
+  template:
+    metadata: { labels: { app: causal-brain } }
+    spec:
+      securityContext: { fsGroup: 65532 }
+      containers:
+        - name: brain
+          image: {{ .Values.brain.image | quote }}
+          imagePullPolicy: Always
+          ports: [{ name: http, containerPort: {{ .Values.brain.port }} }]
+          env:
+            - { name: OBSERVABILITY_PROMETHEUS_URL, value: http://prometheus.observability.svc.cluster.local:9090 }
+            - { name: CAUSAL_MODE, value: observe }
+            {{- if .Values.persistence.enabled }}
+            - { name: STATE_PATH, value: /data/state.json }
+            {{- end }}
+          {{- if .Values.persistence.enabled }}
+          volumeMounts: [{ name: state, mountPath: /data }]
+          {{- end }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+{{ toYaml .Values.brain.resources | indent 12 }}
+      {{- if .Values.persistence.enabled }}
+      volumes:
+        - name: state
+          persistentVolumeClaim: { claimName: causal-brain-data }
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata: { name: causal-brain }
+spec:
+  selector: { app: causal-brain }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+{{- end }}

@@ -1,0 +1,37 @@
+# Dynamic node lifecycle: CNI initialisation on the control plane and kubeadm join for extra workers (PDF 3.2.2).
+- name: Control plane - CNI and join token
+  hosts: k8s_control
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Check whether the CNI daemonset exists
+      ansible.builtin.command: kubectl get ds -n {{ cni_namespace }} -o name
+      environment: {KUBECONFIG: "{{ kubeconfig }}"}
+      register: cni
+      changed_when: false
+      failed_when: false
+      check_mode: false
+    - name: Initialise the CNI plugin
+      ansible.builtin.command: kubectl apply -f {{ cni_manifest }}
+      environment: {KUBECONFIG: "{{ kubeconfig }}"}
+      when: cni.stdout | length == 0
+    - name: Create a join command for new workers
+      ansible.builtin.command: kubeadm token create --print-join-command
+      register: join_cmd
+      changed_when: true
+      no_log: true
+      when:
+        - not ansible_check_mode
+        - groups.get('k8s_workers', []) | length > 0
+    - name: Remember the join command
+      ansible.builtin.set_fact:
+        kubeadm_join_command: "{{ join_cmd.stdout }}"
+      no_log: true
+      when: join_cmd is not skipped and join_cmd.rc == 0 and join_cmd.stdout | length > 0
+
+- name: Workers - prerequisites and kubeadm join
+  hosts: k8s_workers
+  become: true
+  gather_facts: true
+  roles:
+    - kubeadm_node

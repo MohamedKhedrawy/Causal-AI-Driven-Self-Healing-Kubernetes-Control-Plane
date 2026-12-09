@@ -1,0 +1,29 @@
+---
+# Managed LocalStack EKS auto-joins Docker-backed workers. There are NO
+# Ubuntu EC2 hosts to SSH into, so Ansible orchestrates the local host only.
+- name: Prepare and deploy local AWS-style research infrastructure
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: true
+  vars:
+    repo_root: "{{ playbook_dir }}/.."
+  tasks:
+    - name: Ensure this is a Linux host
+      ansible.builtin.assert:
+        that:
+          - ansible_system == 'Linux'
+        fail_msg: This playbook expects Linux + Docker.
+    - name: Inspect available host memory
+      ansible.builtin.debug:
+        msg: "Host RAM {{ ansible_memtotal_mb }} MiB. At 11 GiB use 1 worker and minimal telemetry."
+    - name: Verify locally installed tools and LocalStack account guard
+      ansible.builtin.command:
+        argv: [bash, "{{ repo_root }}/scripts/preflight.sh"]
+      changed_when: false
+    - name: Provision and configure with Terraform, kubectl and Helm
+      ansible.builtin.command:
+        argv: [bash, "{{ repo_root }}/scripts/up.sh"]
+      register: provision
+      # The shell steps are convergent; they may still refresh config or image tags.
+      changed_when: "'Apply complete!' in provision.stdout or 'STATUS: deployed' in provision.stdout"

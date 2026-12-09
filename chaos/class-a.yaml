@@ -1,0 +1,20 @@
+# Class A: Deep-Resource Contention (memory leak -> CPU throttling in backend DB)
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: class-a-redis-memory
+  namespace: chaos-testing
+spec:
+  mode: one
+  selector:
+    namespaces: [demo]
+    labelSelectors:
+      app: redis-cart
+  stressors:
+    memory:
+      workers: 1
+      size: '180MB'
+    cpu:
+      workers: 1
+      load: 80
+  duration: '10m'

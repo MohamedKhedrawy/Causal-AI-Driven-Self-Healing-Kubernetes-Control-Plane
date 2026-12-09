@@ -1,0 +1,10 @@
+output "cluster_name" { value = aws_eks_cluster.main.name }
+output "cluster_arn" { value = aws_eks_cluster.main.arn }
+output "vpc_id" { value = aws_vpc.main.id }
+output "subnet_ids" { value = [aws_subnet.az_a.id, aws_subnet.az_b.id] }
+output "security_group_id" { value = aws_security_group.eks.id }
+output "nodegroup_name" { value = try(aws_eks_node_group.workers[0].node_group_name, null) }
+output "benchmark_repository" { value = aws_ecr_repository.images["benchmark"].repository_url }
+output "causal_brain_repository" { value = aws_ecr_repository.images["causal-brain"].repository_url }
+output "actor_repository" { value = aws_ecr_repository.images["actor"].repository_url }
+output "results_bucket" { value = aws_s3_bucket.research_results.bucket }

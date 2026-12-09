@@ -1,0 +1,66 @@
+{{- if .Values.actor.enabled }}
+{{- if not .Values.actor.image }}{{ fail "actor.image is required to enable the Go Operator" }}{{ end }}
+# ServiceAccount used by the Go operator. The demo namespace role binding is below.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: causal-actor }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: causal-actor-target, namespace: demo }
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [benchmark-store, benchmark-gateway]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: causal-actor-target, namespace: demo }
+subjects:
+  - { kind: ServiceAccount, name: causal-actor, namespace: causal-system }
+roleRef: { kind: Role, name: causal-actor-target, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: causal-actor }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: causal-actor } }
+  template:
+    metadata: { labels: { app: causal-actor } }
+    spec:
+      serviceAccountName: causal-actor
+      containers:
+        - name: actor
+          image: {{ .Values.actor.image | quote }}
+          imagePullPolicy: Always
+          env:
+            - { name: CAUSAL_BRAIN_URL, value: http://causal-brain.causal-system.svc.cluster.local:8000 }
+            - { name: REMEDIATION_NAMESPACE, value: demo }
+            - { name: REMEDIATION_DRY_RUN, value: {{ .Values.actor.dryRun | quote }} }
+            - { name: ALLOW_BENCHMARK_FAULT_CLEAR, value: {{ .Values.actor.allowFaultClear | quote }} }
+            - { name: ALLOWED_DEPLOYMENTS, value: "benchmark-store,benchmark-gateway" }
+            - { name: COOLDOWN, value: 15s }
+          ports: [{ name: http, containerPort: 8081 }]
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+{{ toYaml .Values.actor.resources | indent 12 }}
+{{- end }}
+
+---
+{{- if .Values.actor.enabled }}
+apiVersion: v1
+kind: Service
+metadata: { name: causal-actor }
+spec:
+  selector: { app: causal-actor }
+  ports: [{ name: http, port: 8081, targetPort: http }]
+{{- end }}

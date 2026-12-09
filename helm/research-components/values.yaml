@@ -1,0 +1,19 @@
+brain:
+  enabled: false
+  image: ""
+  port: 8000
+  resources:
+    requests: { cpu: 50m, memory: 160Mi }
+    limits: { cpu: 600m, memory: 550Mi }
+actor:
+  enabled: false
+  dryRun: true
+  allowFaultClear: false
+  image: ""
+  resources:
+    requests: { cpu: 30m, memory: 70Mi }
+    limits: { cpu: 300m, memory: 160Mi }
+
+persistence:
+  enabled: false
+  nodeName: ""

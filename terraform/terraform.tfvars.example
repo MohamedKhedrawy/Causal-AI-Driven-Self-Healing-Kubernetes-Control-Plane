@@ -1,0 +1,5 @@
+region             = "us-east-1"
+project            = "causal-lab"
+cluster_name       = "causal-lab"
+node_count         = 1
+node_instance_type = "t3.medium"

@@ -1,0 +1,14 @@
+# Only apply after installing Chaos Mesh and confirming the demo namespace.
+# This is NOT a full research test; it is a simple controlled pod-kill smoke test.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: kill-demo-backend
+  namespace: chaos-testing
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [demo]
+    labelSelectors:
+      app: benchmark-backend

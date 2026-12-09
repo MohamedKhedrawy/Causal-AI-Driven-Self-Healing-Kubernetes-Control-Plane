@@ -1,0 +1,42 @@
+- name: Is the Jenkins container already running?
+  ansible.builtin.command: docker ps --filter name=^{{ jenkins_name }}$ --format {% raw %}{{.Names}}{% endraw %}
+  register: running
+  changed_when: false
+  check_mode: false
+
+- name: Start Jenkins outside Kubernetes
+  ansible.builtin.command: >
+    docker run -d --name {{ jenkins_name }} --restart unless-stopped --memory {{ jenkins_memory }}
+    -p {{ jenkins_http_port }}:8080 -p 50000:50000
+    -v jenkins_home:/var/jenkins_home -v /var/run/docker.sock:/var/run/docker.sock
+    {{ jenkins_image }}
+  when: running.stdout | length == 0
+
+- name: Wait for the web UI
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ jenkins_http_port }}/login"
+    status_code: [200, 403]
+  register: ui
+  retries: 30
+  delay: 10
+  until: ui.status in [200, 403]
+  check_mode: false
+
+- name: Install the pipeline plugins
+  ansible.builtin.command: docker exec {{ jenkins_name }} jenkins-plugin-cli --plugins {{ jenkins_plugins | join(' ') }}
+  register: plugins
+  changed_when: "'Done' in plugins.stdout"
+  failed_when: false
+  when: running.stdout | length == 0
+
+- name: Read the initial admin password
+  ansible.builtin.command: docker exec {{ jenkins_name }} cat /var/jenkins_home/secrets/initialAdminPassword
+  register: admin_pw
+  changed_when: false
+  failed_when: false
+  no_log: true
+  check_mode: false
+
+- name: Report where Jenkins is
+  ansible.builtin.debug:
+    msg: "Jenkins at http://{{ ansible_default_ipv4.address | default('127.0.0.1') }}:{{ jenkins_http_port }} - initial password: docker exec {{ jenkins_name }} cat /var/jenkins_home/secrets/initialAdminPassword"
